@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozone Layer Monitor - Real-time Environmental Data</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-shadow { box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .pulse-animation { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .blink-effect {
+            animation: blink 0.5s ease-in-out 3;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+        .ozone-layer {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            position: relative;
+            animation: rotate 20s linear infinite;
+            background: conic-gradient(from 0deg, #4ade80, #22d3ee, #3b82f6, #8b5cf6, #ef4444, #f59e0b, #4ade80);
+        }
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .ozone-hole {
+            position: absolute;
+            top: 20%;
+            right: 15%;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.8), rgba(239, 68, 68, 0.3));
+            border-radius: 50%;
+            animation: pulse-hole 3s ease-in-out infinite;
+        }
+        @keyframes pulse-hole {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+        }
+        .daily-photo {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(45deg, #1e40af, #3730a3, #581c87, #7c2d12);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            animation: shimmer 3s ease-in-out infinite;
+        }
+        @keyframes shimmer {
+            0%, 100% { background-position: -200% 0; }
+            50% { background-position: 200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-8">
+        <div class="container mx-auto px-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold mb-2">🌍 Ozone Layer Monitor</h1>
+                    <p class="text-blue-100 text-lg">Real-time atmospheric protection tracking</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm text-blue-100">Last Updated</div>
+                    <div id="lastUpdate" class="text-xl font-semibold"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="container mx-auto px-6 py-8">
+        <!-- Current Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Overall Health -->
+            <div class="bg-white rounded-xl p-6 card-shadow card-hover cursor-pointer" id="healthCard" onclick="blinkCard('healthCard')">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">Overall Health</h3>
+                    <div class="w-3 h-3 bg-yellow-400 rounded-full pulse-animation"></div>
+                </div>
+                <div class="text-3xl font-bold text-yellow-600 mb-2" id="overallHealth">72.3%</div>
+                <p class="text-sm text-gray-600">Moderate depletion detected</p>
+            </div>
+
+            <!-- Daily Change -->
+            <div class="bg-white rounded-xl p-6 card-shadow card-hover cursor-pointer" id="changeCard" onclick="blinkCard('changeCard')">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">Daily Change</h3>
+                    <span class="text-green-500">↗️</span>
+                </div>
+                <div class="text-3xl font-bold text-green-600 mb-2" id="dailyChange">+0.12%</div>
+                <p class="text-sm text-gray-600">Slight improvement today</p>
+            </div>
+
+            <!-- Critical Areas -->
+            <div class="bg-white rounded-xl p-6 card-shadow card-hover cursor-pointer" id="criticalCard" onclick="blinkCard('criticalCard')">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">Critical Areas</h3>
+                    <span class="text-red-500">⚠️</span>
+                </div>
+                <div class="text-3xl font-bold text-red-600 mb-2" id="criticalAreas">3</div>
+                <p class="text-sm text-gray-600">Regions need attention</p>
+            </div>
+        </div>
+
+        <!-- Animated Ozone Layer Visualization -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Current Ozone Layer Photo -->
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">🌍 Current Ozone Layer Condition</h3>
+                <div class="flex justify-center mb-4">
+                    <div class="ozone-layer">
+                        <div class="ozone-hole"></div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <p class="text-sm text-gray-600 mb-2">Antarctic Ozone Hole - Real-time Satellite View</p>
+                    <p class="text-xs text-gray-500" id="ozoneTimestamp">Updated: Loading...</p>
+                </div>
+            </div>
+
+            <!-- Daily Photo Archive -->
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">📅 Daily Ozone Photos</h3>
+                <div class="space-y-4">
+                    <div class="daily-photo relative">
+                        <canvas id="dailyOzoneChart" class="absolute inset-0 w-full h-full rounded-xl"></canvas>
+                        <div class="absolute bottom-3 left-3 bg-black bg-opacity-70 text-white px-3 py-1 rounded text-sm">
+                            Today - <span id="todayDate"></span>
+                        </div>
+                        <div class="absolute top-3 right-3 bg-yellow-500 text-white px-2 py-1 rounded-full text-xs font-bold">
+                            72.3%
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded opacity-80 relative">
+                            <div class="absolute bottom-1 left-1 text-white text-xs">Yesterday</div>
+                        </div>
+                        <div class="h-16 bg-gradient-to-br from-green-400 to-blue-500 rounded opacity-80 relative">
+                            <div class="absolute bottom-1 left-1 text-white text-xs">2 days ago</div>
+                        </div>
+                        <div class="h-16 bg-gradient-to-br from-red-400 to-pink-500 rounded opacity-80 relative">
+                            <div class="absolute bottom-1 left-1 text-white text-xs">3 days ago</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- 30-Day Ozone Depletion Trend -->
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">📈 30-Day Ozone Depletion Trend</h3>
+                <canvas id="depletionChart" width="400" height="200"></canvas>
+                <div class="mt-4 grid grid-cols-3 gap-4 text-center">
+                    <div class="p-5 bg-blue-50 rounded-lg">
+                        <div class="text-base text-gray-600">Average</div>
+                        <div class="text-2xl font-bold text-blue-600" id="avgHealth">72.8%</div>
+                    </div>
+                    <div class="p-5 bg-green-50 rounded-lg">
+                        <div class="text-base text-gray-600">Best Day</div>
+                        <div class="text-2xl font-bold text-green-600" id="bestHealth">78.2%</div>
+                    </div>
+                    <div class="p-5 bg-red-50 rounded-lg">
+                        <div class="text-base text-gray-600">Worst Day</div>
+                        <div class="text-2xl font-bold text-red-600" id="worstHealth">65.1%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Regional Damage Distribution -->
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">🌐 Regional Damage Distribution</h3>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <canvas id="regionalChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="space-y-4">
+                        <h4 class="text-lg font-semibold text-gray-700 mb-3">Regional Details</h4>
+                        
+                        <!-- Antarctica -->
+                        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded cursor-pointer hover:bg-red-100 transition-colors" onclick="showRegionDetails('antarctica')">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h5 class="font-semibold text-red-800">🧊 Antarctica</h5>
+                                    <p class="text-sm text-red-600">Severe ozone depletion</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-2xl font-bold text-red-700" id="antarcticaHealth">45.2%</div>
+                                    <div class="text-xs text-red-500">Critical</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arctic -->
+                        <div class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded cursor-pointer hover:bg-orange-100 transition-colors" onclick="showRegionDetails('arctic')">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h5 class="font-semibold text-orange-800">❄️ Arctic</h5>
+                                    <p class="text-sm text-orange-600">Moderate depletion</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-2xl font-bold text-orange-700" id="arcticHealth">68.7%</div>
+                                    <div class="text-xs text-orange-500">Warning</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mid-Latitudes -->
+                        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded cursor-pointer hover:bg-blue-100 transition-colors" onclick="showRegionDetails('midlatitudes')">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h5 class="font-semibold text-blue-800">🌍 Mid-Latitudes</h5>
+                                    <p class="text-sm text-blue-600">Fair condition</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-2xl font-bold text-blue-700" id="midlatHealth">76.4%</div>
+                                    <div class="text-xs text-blue-500">Stable</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tropics -->
+                        <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded cursor-pointer hover:bg-green-100 transition-colors" onclick="showRegionDetails('tropics')">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h5 class="font-semibold text-green-800">🌴 Tropics</h5>
+                                    <p class="text-sm text-green-600">Good condition</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-2xl font-bold text-green-700" id="tropicsHealth">89.1%</div>
+                                    <div class="text-xs text-green-500">Healthy</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Stats -->
+                        <div class="bg-gray-50 p-4 rounded-lg mt-4">
+                            <h5 class="font-semibold text-gray-700 mb-2">📊 Quick Stats</h5>
+                            <div class="grid grid-cols-2 gap-2 text-sm">
+                                <div>Most Affected: <span class="font-semibold text-red-600">Antarctica</span></div>
+                                <div>Healthiest: <span class="font-semibold text-green-600">Tropics</span></div>
+                                <div>Trend: <span class="font-semibold text-blue-600" id="globalTrend">Improving</span></div>
+                                <div>Last Update: <span class="font-semibold" id="chartUpdate">Live</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UV Radiation Alert System -->
+        <div class="bg-white rounded-xl p-6 card-shadow mb-8">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">☀️ UV Radiation Alert System</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                        <span class="font-semibold text-green-800">Low (1-2)</span>
+                    </div>
+                    <p class="text-sm text-green-600 mt-1">Safe exposure</p>
+                </div>
+                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded">
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 bg-yellow-500 rounded-full mr-2 pulse-animation"></div>
+                        <span class="font-semibold text-yellow-800">Moderate (3-5)</span>
+                    </div>
+                    <p class="text-sm text-yellow-600 mt-1">Use protection</p>
+                </div>
+                <div class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded">
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 bg-orange-500 rounded-full mr-2"></div>
+                        <span class="font-semibold text-orange-800">High (6-7)</span>
+                    </div>
+                    <p class="text-sm text-orange-600 mt-1">Seek shade</p>
+                </div>
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 bg-red-500 rounded-full mr-2 pulse-animation"></div>
+                        <span class="font-semibold text-red-800">Extreme (8+)</span>
+                    </div>
+                    <p class="text-sm text-red-600 mt-1">Avoid sun</p>
+                </div>
+            </div>
+            
+            <!-- Current UV Readings -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-lg">
+                    <h4 class="font-semibold mb-2">🌍 Global Average</h4>
+                    <div class="text-2xl font-bold" id="globalUV">4.2</div>
+                    <p class="text-sm opacity-90">Moderate level</p>
+                </div>
+                <div class="bg-gradient-to-r from-red-500 to-pink-600 text-white p-4 rounded-lg">
+                    <h4 class="font-semibold mb-2">🔥 Highest Alert</h4>
+                    <div class="text-2xl font-bold" id="highestUV">9.8</div>
+                    <p class="text-sm opacity-90">Antarctica region</p>
+                </div>
+                <div class="bg-gradient-to-r from-green-500 to-teal-600 text-white p-4 rounded-lg">
+                    <h4 class="font-semibold mb-2">📊 24h Change</h4>
+                    <div class="text-2xl font-bold" id="uvChange">+1.3</div>
+                    <p class="text-sm opacity-90">Increasing trend</p>
+                </div>
+            </div>
+        </div>
+
+
+
+
+    </main>
+
+    <script>
+        // Initialize charts and data
+        let depletionChart, regionalChart;
+        let currentData = {
+            overallHealth: 72.3,
+            dailyChange: 0.12,
+            criticalAreas: 3
+        };
+
+        // Sample data for the last 30 days
+        const last30Days = [];
+        const today = new Date();
+        for (let i = 29; i >= 0; i--) {
+            const date = new Date(today);
+            date.setDate(date.getDate() - i);
+            const baseValue = 72 + Math.sin(i * 0.2) * 5 + (Math.random() - 0.5) * 3;
+            last30Days.push({
+                date: date.toLocaleDateString(),
+                value: Math.max(40, Math.min(95, baseValue))
+            });
+        }
+
+        // Initialize depletion trend chart
+        function initDepletionChart() {
+            const ctx = document.getElementById('depletionChart').getContext('2d');
+            
+            // Create gradient backgrounds for different health zones
+            const gradient1 = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient1.addColorStop(0, 'rgba(16, 185, 129, 0.3)'); // Green (healthy)
+            gradient1.addColorStop(0.3, 'rgba(59, 130, 246, 0.3)'); // Blue (good)
+            gradient1.addColorStop(0.6, 'rgba(245, 158, 11, 0.3)'); // Orange (warning)
+            gradient1.addColorStop(1, 'rgba(239, 68, 68, 0.3)'); // Red (critical)
+            
+            const gradient2 = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient2.addColorStop(0, 'rgba(16, 185, 129, 0.1)');
+            gradient2.addColorStop(0.3, 'rgba(59, 130, 246, 0.1)');
+            gradient2.addColorStop(0.6, 'rgba(245, 158, 11, 0.1)');
+            gradient2.addColorStop(1, 'rgba(239, 68, 68, 0.1)');
+            
+            depletionChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: last30Days.map(d => d.date),
+                    datasets: [
+                        {
+                            label: 'Ozone Health %',
+                            data: last30Days.map(d => d.value),
+                            borderColor: function(context) {
+                                const value = context.parsed?.y;
+                                if (value >= 80) return '#10B981'; // Green for healthy
+                                if (value >= 70) return '#3B82F6'; // Blue for good
+                                if (value >= 60) return '#F59E0B'; // Orange for warning
+                                return '#EF4444'; // Red for critical
+                            },
+                            backgroundColor: gradient1,
+                            borderWidth: 4,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: function(context) {
+                                const value = context.parsed?.y;
+                                if (value >= 80) return '#10B981';
+                                if (value >= 70) return '#3B82F6';
+                                if (value >= 60) return '#F59E0B';
+                                return '#EF4444';
+                            },
+                            pointBorderColor: '#FFFFFF',
+                            pointBorderWidth: 2,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                            segment: {
+                                borderColor: function(ctx) {
+                                    const value = ctx.p1.parsed.y;
+                                    if (value >= 80) return '#10B981';
+                                    if (value >= 70) return '#3B82F6';
+                                    if (value >= 60) return '#F59E0B';
+                                    return '#EF4444';
+                                }
+                            }
+                        },
+                        // Add a secondary trend line for comparison
+                        {
+                            label: 'Previous Month Average',
+                            data: last30Days.map(d => d.value - 2 + Math.random() * 4),
+                            borderColor: 'rgba(156, 163, 175, 0.6)',
+                            backgroundColor: 'rgba(156, 163, 175, 0.1)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleColor: '#FFFFFF',
+                            bodyColor: '#FFFFFF',
+                            borderColor: '#374151',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed.y;
+                                    let status = '';
+                                    if (value >= 80) status = ' (Healthy)';
+                                    else if (value >= 70) status = ' (Good)';
+                                    else if (value >= 60) status = ' (Warning)';
+                                    else status = ' (Critical)';
+                                    return context.dataset.label + ': ' + value.toFixed(1) + '%' + status;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 40,
+                            max: 100,
+                            grid: {
+                                color: function(context) {
+                                    const value = context.tick.value;
+                                    if (value === 80) return 'rgba(16, 185, 129, 0.3)';
+                                    if (value === 70) return 'rgba(59, 130, 246, 0.3)';
+                                    if (value === 60) return 'rgba(245, 158, 11, 0.3)';
+                                    return 'rgba(229, 231, 235, 0.5)';
+                                },
+                                lineWidth: function(context) {
+                                    const value = context.tick.value;
+                                    if ([60, 70, 80].includes(value)) return 2;
+                                    return 1;
+                                }
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    let label = value + '%';
+                                    if (value === 80) label += ' 🟢';
+                                    else if (value === 70) label += ' 🔵';
+                                    else if (value === 60) label += ' 🟡';
+                                    else if (value === 50) label += ' 🔴';
+                                    return label;
+                                },
+                                color: function(context) {
+                                    const value = context.tick.value;
+                                    if (value >= 80) return '#10B981';
+                                    if (value >= 70) return '#3B82F6';
+                                    if (value >= 60) return '#F59E0B';
+                                    return '#EF4444';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                maxTicksLimit: 8
+                            }
+                        }
+                    },
+                    elements: {
+                        point: {
+                            hoverBackgroundColor: '#FFFFFF'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize regional chart
+        function initRegionalChart() {
+            const ctx = document.getElementById('regionalChart').getContext('2d');
+            regionalChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Antarctica', 'Arctic', 'Mid-Latitudes', 'Tropics'],
+                    datasets: [{
+                        data: [45.2, 68.7, 76.4, 89.1],
+                        backgroundColor: [
+                            '#EF4444',
+                            '#F59E0B',
+                            '#3B82F6',
+                            '#10B981'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize daily ozone chart
+        function initDailyOzoneChart() {
+            const ctx = document.getElementById('dailyOzoneChart').getContext('2d');
+            
+            // Generate hourly data for today
+            const hourlyData = [];
+            for (let i = 0; i < 24; i++) {
+                const baseValue = 72 + Math.sin(i * 0.3) * 8 + (Math.random() - 0.5) * 4;
+                hourlyData.push({
+                    hour: i + ':00',
+                    value: Math.max(40, Math.min(95, baseValue))
+                });
+            }
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: hourlyData.map(d => d.hour),
+                    datasets: [{
+                        label: 'Hourly Ozone %',
+                        data: hourlyData.map(d => d.value),
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#3B82F6',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleColor: '#FFFFFF',
+                            bodyColor: '#FFFFFF',
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Ozone: ' + context.parsed.y.toFixed(1) + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            display: false,
+                            min: 40,
+                            max: 100
+                        },
+                        x: {
+                            display: false
+                        }
+                    },
+                    elements: {
+                        point: {
+                            hoverBackgroundColor: '#FFFFFF'
+                        }
+                    }
+                }
+            });
+        }
+
+
+
+        // Update data values
+        function updateData() {
+            // Simulate small changes in data
+            currentData.overallHealth += (Math.random() - 0.5) * 0.5;
+            currentData.overallHealth = Math.max(40, Math.min(95, currentData.overallHealth));
+            
+            currentData.dailyChange = (Math.random() - 0.5) * 0.3;
+            
+            // Update display
+            document.getElementById('overallHealth').textContent = currentData.overallHealth.toFixed(1) + '%';
+            document.getElementById('dailyChange').textContent = 
+                (currentData.dailyChange >= 0 ? '+' : '') + currentData.dailyChange.toFixed(2) + '%';
+            
+            // Update UV readings
+            const globalUV = 2 + Math.random() * 6; // 2-8 range
+            const highestUV = 8 + Math.random() * 3; // 8-11 range
+            const uvChange = (Math.random() - 0.5) * 2; // -1 to +1 range
+            
+            document.getElementById('globalUV').textContent = globalUV.toFixed(1);
+            document.getElementById('highestUV').textContent = highestUV.toFixed(1);
+            document.getElementById('uvChange').textContent = 
+                (uvChange >= 0 ? '+' : '') + uvChange.toFixed(1);
+            
+            // Update chart with new data point
+            const newDate = new Date().toLocaleDateString();
+            last30Days.shift(); // Remove oldest
+            last30Days.push({
+                date: newDate,
+                value: currentData.overallHealth
+            });
+            
+            depletionChart.data.labels = last30Days.map(d => d.date);
+            depletionChart.data.datasets[0].data = last30Days.map(d => d.value);
+            depletionChart.update('none');
+        }
+
+        // Blink effect for cards when touched/clicked
+        function blinkCard(cardId) {
+            const card = document.getElementById(cardId);
+            card.classList.add('blink-effect');
+            
+            // Remove the class after animation completes
+            setTimeout(() => {
+                card.classList.remove('blink-effect');
+            }, 1500);
+        }
+
+        // Update timestamp
+        function updateTimestamp() {
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleString();
+            document.getElementById('ozoneTimestamp').textContent = 'Updated: ' + new Date().toLocaleString();
+        }
+
+        // Update today's date
+        function updateTodayDate() {
+            const today = new Date();
+            const options = { 
+                weekday: 'short', 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+            };
+            document.getElementById('todayDate').textContent = today.toLocaleDateString('en-US', options);
+        }
+
+        // Simulate ozone hole size changes
+        function updateOzoneHole() {
+            const hole = document.querySelector('.ozone-hole');
+            const randomSize = 60 + Math.random() * 40; // Between 60-100px
+            const randomTop = 15 + Math.random() * 20; // Between 15-35%
+            const randomRight = 10 + Math.random() * 20; // Between 10-30%
+            
+            hole.style.width = randomSize + 'px';
+            hole.style.height = randomSize + 'px';
+            hole.style.top = randomTop + '%';
+            hole.style.right = randomRight + '%';
+        }
+
+
+
+        // Show region details in popup
+        function showRegionDetails(region) {
+            const regionData = {
+                antarctica: {
+                    title: 'Antarctica Ozone Monitoring',
+                    health: '45.2%',
+                    status: 'Severe Depletion',
+                    description: 'The Antarctic ozone hole is the largest and most severe depletion area.',
+                    coordinates: '90°S, 0°E',
+                    stations: ['McMurdo Station', 'Halley Research Station', 'Belgrano II Base'],
+                    uvIndex: '11.2',
+                    temperature: '-45°C',
+                    trend: 'Slowly improving'
+                },
+                arctic: {
+                    title: 'Arctic Ozone Monitoring',
+                    health: '68.7%',
+                    status: 'Moderate Depletion',
+                    description: 'Arctic ozone levels show seasonal variations with winter depletion.',
+                    coordinates: '90°N, 0°E',
+                    stations: ['Alert Station', 'Ny-Ålesund', 'Barrow Observatory'],
+                    uvIndex: '6.8',
+                    temperature: '-25°C',
+                    trend: 'Stable'
+                },
+                tropics: {
+                    title: 'Tropical Ozone Monitoring',
+                    health: '89.1%',
+                    status: 'Good Condition',
+                    description: 'Tropical regions maintain relatively stable ozone levels year-round.',
+                    coordinates: '0°, 0°E',
+                    stations: ['Mauna Loa', 'Singapore Station', 'Nairobi Observatory'],
+                    uvIndex: '8.5',
+                    temperature: '28°C',
+                    trend: 'Improving'
+                },
+                midlatitudes: {
+                    title: 'Mid-Latitude Ozone Monitoring',
+                    health: '76.4%',
+                    status: 'Fair Condition',
+                    description: 'Mid-latitude regions show moderate seasonal ozone variations.',
+                    coordinates: '45°N, 0°E',
+                    stations: ['Boulder Station', 'Hohenpeissenberg', 'Tsukuba Observatory'],
+                    uvIndex: '5.2',
+                    temperature: '15°C',
+                    trend: 'Improving'
+                }
+            };
+
+            const data = regionData[region];
+            
+            // Create popup overlay
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            overlay.onclick = function(e) {
+                if (e.target === overlay) {
+                    document.body.removeChild(overlay);
+                }
+            };
+            
+            // Create popup content
+            overlay.innerHTML = `
+                <div class="bg-white rounded-xl p-6 max-w-2xl mx-4 max-h-96 overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-gray-800">${data.title}</h2>
+                        <button onclick="document.body.removeChild(this.closest('.fixed'))" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <div class="text-4xl font-bold text-blue-600 mb-2">${data.health}</div>
+                            <div class="text-lg text-gray-700 mb-4">${data.status}</div>
+                            <p class="text-gray-600 mb-4">${data.description}</p>
+                            
+                            <div class="space-y-2 text-sm">
+                                <div><strong>Coordinates:</strong> ${data.coordinates}</div>
+                                <div><strong>UV Index:</strong> <span class="text-red-600 font-semibold">${data.uvIndex}</span></div>
+                                <div><strong>Temperature:</strong> ${data.temperature}</div>
+                                <div><strong>Trend:</strong> <span class="text-green-600">${data.trend}</span></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3 class="font-semibold mb-3">Monitoring Stations</h3>
+                            <div class="space-y-2">
+                                ${data.stations.map(station => `
+                                    <div class="p-2 bg-gray-50 rounded text-sm">
+                                        <div class="font-medium">${station}</div>
+                                        <div class="text-gray-600">Status: Active</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            
+                            <div class="mt-4 p-3 bg-blue-50 rounded">
+                                <div class="text-sm font-semibold text-blue-800">Real-time Data</div>
+                                <div class="text-xs text-blue-600">Updated: ${new Date().toLocaleString()}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+        }
+
+        // Navigate to regional detail page
+        function goToRegion(region) {
+            // Create detailed regional pages with specific data
+            const regionData = {
+                antarctica: {
+                    title: 'Antarctica Ozone Monitoring',
+                    health: '45.2%',
+                    status: 'Severe Depletion',
+                    description: 'The Antarctic ozone hole is the largest and most severe depletion area.',
+                    coordinates: '90°S, 0°E',
+                    stations: ['McMurdo Station', 'Halley Research Station', 'Belgrano II Base']
+                },
+                arctic: {
+                    title: 'Arctic Ozone Monitoring',
+                    health: '68.7%',
+                    status: 'Moderate Depletion',
+                    description: 'Arctic ozone levels show seasonal variations with winter depletion.',
+                    coordinates: '90°N, 0°E',
+                    stations: ['Alert Station', 'Ny-Ålesund', 'Barrow Observatory']
+                },
+                tropics: {
+                    title: 'Tropical Ozone Monitoring',
+                    health: '89.1%',
+                    status: 'Good Condition',
+                    description: 'Tropical regions maintain relatively stable ozone levels year-round.',
+                    coordinates: '0°, 0°E',
+                    stations: ['Mauna Loa', 'Singapore Station', 'Nairobi Observatory']
+                },
+                midlatitudes: {
+                    title: 'Mid-Latitude Ozone Monitoring',
+                    health: '76.4%',
+                    status: 'Fair Condition',
+                    description: 'Mid-latitude regions show moderate seasonal ozone variations.',
+                    coordinates: '45°N, 0°E',
+                    stations: ['Boulder Station', 'Hohenpeissenberg', 'Tsukuba Observatory']
+                }
+            };
+
+            const data = regionData[region];
+            
+            // Create a new page content
+            const newPageContent = `
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>${data.title}</title>
+                    <script src="https://cdn.tailwindcss.com"></script>
+                    <style>
+                        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+                        body { font-family: 'Inter', sans-serif; }
+                        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+                    </style>
+                </head>
+                <body class="bg-gray-50 min-h-screen">
+                    <header class="gradient-bg text-white py-8">
+                        <div class="container mx-auto px-6">
+                            <button onclick="history.back()" class="mb-4 bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
+                                ← Back to Dashboard
+                            </button>
+                            <h1 class="text-4xl font-bold mb-2">${data.title}</h1>
+                            <p class="text-blue-100">Detailed regional ozone analysis</p>
+                        </div>
+                    </header>
+                    
+                    <main class="container mx-auto px-6 py-8">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            <div class="bg-white rounded-xl p-6 shadow-lg">
+                                <h2 class="text-2xl font-bold mb-4">Current Status</h2>
+                                <div class="text-6xl font-bold text-blue-600 mb-4">${data.health}</div>
+                                <div class="text-xl text-gray-700 mb-4">${data.status}</div>
+                                <p class="text-gray-600 mb-6">${data.description}</p>
+                                <div class="space-y-2">
+                                    <div><strong>Coordinates:</strong> ${data.coordinates}</div>
+                                    <div><strong>Last Updated:</strong> ${new Date().toLocaleString()}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-xl p-6 shadow-lg">
+                                <h2 class="text-2xl font-bold mb-4">Monitoring Stations</h2>
+                                <div class="space-y-3">
+                                    ${data.stations.map(station => `
+                                        <div class="p-3 bg-gray-50 rounded-lg">
+                                            <div class="font-semibold">${station}</div>
+                                            <div class="text-sm text-gray-600">Status: Active</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-8 bg-white rounded-xl p-6 shadow-lg">
+                            <h2 class="text-2xl font-bold mb-4">Recent Measurements</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="p-4 bg-blue-50 rounded-lg">
+                                    <div class="text-sm text-gray-600">UV Index</div>
+                                    <div class="text-2xl font-bold text-blue-600">${Math.floor(Math.random() * 10) + 1}</div>
+                                </div>
+                                <div class="p-4 bg-green-50 rounded-lg">
+                                    <div class="text-sm text-gray-600">Column Ozone (DU)</div>
+                                    <div class="text-2xl font-bold text-green-600">${Math.floor(Math.random() * 200) + 200}</div>
+                                </div>
+                                <div class="p-4 bg-purple-50 rounded-lg">
+                                    <div class="text-sm text-gray-600">Temperature (°C)</div>
+                                    <div class="text-2xl font-bold text-purple-600">${Math.floor(Math.random() * 40) - 20}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97ee9ba3654b7f63',t:'MTc1NzgzOTUyNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+                </html>
+            `;
+            
+            // Open in new window/tab
+            const newWindow = window.open('', '_blank');
+            newWindow.document.write(newPageContent);
+            newWindow.document.close();
+        }
+
+        // Initialize everything
+        document.addEventListener('DOMContentLoaded', function() {
+            initDepletionChart();
+            initRegionalChart();
+            initDailyOzoneChart();
+            updateTimestamp();
+            updateTodayDate();
+            
+            // Set up intervals for live updates
+            setInterval(updateData, 15000); // Update data every 15 seconds
+            setInterval(updateTimestamp, 1000); // Update timestamp every second
+            setInterval(updateOzoneHole, 12000); // Update ozone hole every 12 seconds
+        });
+    </script>
+</body>
+</html>
